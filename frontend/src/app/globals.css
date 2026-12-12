@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  color: #18181b;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* The agreement as a document: serif body, numbered clauses, a signature table. */
+.nda-document {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #18181b;
+}
+.nda-document .nda-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+.nda-document .nda-heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 1.5rem 0 0.5rem;
+}
+.nda-document .nda-subheading {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 1.25rem 0 0.25rem;
+}
+.nda-document p {
+  margin: 0.5rem 0;
+}
+.nda-document ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.nda-document ol > li {
+  margin: 0.75rem 0;
+}
+.nda-document ul.contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+.nda-document .task-list-item input {
+  margin-right: 0.5rem;
+}
+.nda-document a {
+  text-decoration: underline;
+}
+.nda-document table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+.nda-document th,
+.nda-document td {
+  border: 1px solid #d4d4d8;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  height: 2.5rem;
+}
+.nda-document hr {
+  margin: 2.5rem 0;
+  border-color: #d4d4d8;
+}
+
+@media print {
+  @page {
+    margin: 2cm;
+  }
+  /* The Standard Terms start on a new page. */
+  .nda-document hr {
+    break-after: page;
+    border: 0;
+    margin: 0;
+  }
+}
