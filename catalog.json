@@ -1,9 +1,11 @@
 {
+  "directory": "templates",
   "templates": [
     {
       "id": "mutual-nda",
       "name": "Mutual Non-Disclosure Agreement",
       "description": "Two-way NDA for sharing confidential information while evaluating a business relationship.",
+      "filename": "mutual-nda.md",
       "version": "1.0",
       "files": {
         "standard_terms": "mutual-nda.md",
@@ -54,6 +56,7 @@
       "id": "cloud-service-agreement",
       "name": "Cloud Service Agreement",
       "description": "Terms for selling and buying SaaS / cloud software, used with an order form.",
+      "filename": "cloud-service-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "cloud-service-agreement.md"
@@ -136,6 +139,7 @@
       "id": "data-processing-agreement",
       "name": "Data Processing Agreement",
       "description": "GDPR-style terms governing how a provider processes personal data for a customer.",
+      "filename": "data-processing-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "data-processing-agreement.md"
@@ -210,6 +214,7 @@
       "id": "professional-services-agreement",
       "name": "Professional Services Agreement",
       "description": "Terms for services engagements delivered under statements of work.",
+      "filename": "professional-services-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "professional-services-agreement.md"
@@ -336,6 +341,7 @@
       "id": "service-level-agreement",
       "name": "Service Level Agreement",
       "description": "Uptime and support response commitments, with service credits, for a cloud service.",
+      "filename": "service-level-agreement.md",
       "version": "2.0",
       "files": {
         "standard_terms": "service-level-agreement.md"
@@ -390,6 +396,7 @@
       "id": "business-associate-agreement",
       "name": "Business Associate Agreement",
       "description": "HIPAA agreement for handling protected health information on behalf of a covered entity.",
+      "filename": "business-associate-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "business-associate-agreement.md"
@@ -432,6 +439,7 @@
       "id": "software-license-agreement",
       "name": "Software License Agreement",
       "description": "Terms for licensing installed / on-premise software.",
+      "filename": "software-license-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "software-license-agreement.md"
@@ -542,6 +550,7 @@
       "id": "partnership-agreement",
       "name": "Partnership Agreement",
       "description": "Terms for a business partnership, with each party's obligations and any payments set on the cover page.",
+      "filename": "partnership-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "partnership-agreement.md"
@@ -640,6 +649,7 @@
       "id": "pilot-agreement",
       "name": "Pilot Agreement",
       "description": "Short-term trial or proof-of-concept use of a product before a full purchase.",
+      "filename": "pilot-agreement.md",
       "version": null,
       "files": {
         "standard_terms": "pilot-agreement.md"
@@ -690,6 +700,7 @@
       "id": "design-partner-agreement",
       "name": "Design Partner Agreement",
       "description": "Early-access program where a customer gets a pre-release product in exchange for feedback.",
+      "filename": "design-partner-agreement.md",
       "version": "1.0",
       "files": {
         "standard_terms": "design-partner-agreement.md"
@@ -744,6 +755,7 @@
       "id": "ai-addendum",
       "name": "AI Addendum",
       "description": "Addendum covering AI features: training on customer data, outputs and related rights.",
+      "filename": "ai-addendum.md",
       "version": "1.0",
       "files": {
         "standard_terms": "ai-addendum.md"

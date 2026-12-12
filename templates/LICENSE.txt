@@ -1,0 +1,15 @@
+License notice for the templates directory
+
+All files in this "templates" directory are standard agreements by Common Paper
+(https://commonpaper.com), copied from the Common Paper repositories on GitHub
+(https://github.com/CommonPaper). They are licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0):
+
+    https://creativecommons.org/licenses/by/4.0/
+
+The files are unmodified copies of the originals, renamed only. The source
+repository and commit of each file are recorded in catalog.json in the project
+root.
+
+This license applies only to the files in this directory, not to the rest of
+the Prelegal repository.
