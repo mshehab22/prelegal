@@ -1,0 +1,786 @@
+{
+  "templates": [
+    {
+      "id": "mutual-nda",
+      "name": "Mutual Non-Disclosure Agreement",
+      "description": "Two-way NDA for sharing confidential information while evaluating a business relationship.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "mutual-nda.md",
+        "cover_page": "mutual-nda-cover-page.md"
+      },
+      "fields": [
+        {
+          "name": "Purpose",
+          "source": "cover_page"
+        },
+        {
+          "name": "Effective Date",
+          "source": "cover_page"
+        },
+        {
+          "name": "MNDA Term",
+          "source": "cover_page"
+        },
+        {
+          "name": "Term of Confidentiality",
+          "source": "cover_page"
+        },
+        {
+          "name": "Governing Law",
+          "source": "cover_page"
+        },
+        {
+          "name": "Jurisdiction",
+          "source": "cover_page"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/Mutual-NDA",
+        "commit": "2a3068b6c0ab6015c440f541d5b215bc3ac2f4cb",
+        "standard_url": "https://commonpaper.com/standards/mutual-nda/1.0"
+      },
+      "license": "CC-BY-4.0",
+      "cover_page_placeholders": [
+        "Evaluating whether to enter into a business relationship with the other party.",
+        "Today’s date",
+        "1 year(s)",
+        "Fill in state",
+        "Fill in city or county and state, i.e. “courts located in New Castle, DE”"
+      ]
+    },
+    {
+      "id": "cloud-service-agreement",
+      "name": "Cloud Service Agreement",
+      "description": "Terms for selling and buying SaaS / cloud software, used with an order form.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "cloud-service-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Subscription Period",
+          "source": "order_form"
+        },
+        {
+          "name": "Customer",
+          "source": "cover_page"
+        },
+        {
+          "name": "Provider",
+          "source": "cover_page"
+        },
+        {
+          "name": "Technical Support",
+          "source": "order_form"
+        },
+        {
+          "name": "DPA",
+          "source": "key_terms"
+        },
+        {
+          "name": "Order Date",
+          "source": "order_form"
+        },
+        {
+          "name": "Subscription Periods",
+          "source": "order_form"
+        },
+        {
+          "name": "Non-Renewal Notice Date",
+          "source": "order_form"
+        },
+        {
+          "name": "Effective Date",
+          "source": "key_terms"
+        },
+        {
+          "name": "General Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Covered Claim",
+          "source": "key_terms"
+        },
+        {
+          "name": "Governing Law",
+          "source": "key_terms"
+        },
+        {
+          "name": "Chosen Courts",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Covered Claim",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/CSA",
+        "commit": "3efceb01e3c8bfb7b302a5f34975aa2b084026a3",
+        "standard_url": "https://commonpaper.com/standards/cloud-service-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "data-processing-agreement",
+      "name": "Data Processing Agreement",
+      "description": "GDPR-style terms governing how a provider processes personal data for a customer.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "data-processing-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Customer",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider",
+          "source": "key_terms"
+        },
+        {
+          "name": "Categories of Personal Data",
+          "source": "key_terms"
+        },
+        {
+          "name": "Categories of Data Subjects",
+          "source": "key_terms"
+        },
+        {
+          "name": "Agreement",
+          "source": "key_terms"
+        },
+        {
+          "name": "Special Category Data",
+          "source": "key_terms"
+        },
+        {
+          "name": "Special Category Data Restrictions or Safeguards",
+          "source": "key_terms"
+        },
+        {
+          "name": "Frequency of Transfer",
+          "source": "key_terms"
+        },
+        {
+          "name": "Nature and Purpose of Processing",
+          "source": "key_terms"
+        },
+        {
+          "name": "Duration of Processing",
+          "source": "key_terms"
+        },
+        {
+          "name": "Approved Subprocessors",
+          "source": "key_terms"
+        },
+        {
+          "name": "Governing Member State",
+          "source": "key_terms"
+        },
+        {
+          "name": "Security Policy",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Security Contact",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/DPA",
+        "commit": "9f1c40d3fb0bb900397a919d058a9c0870f6b0f0",
+        "standard_url": "https://commonpaper.com/standards/data-processing-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "professional-services-agreement",
+      "name": "Professional Services Agreement",
+      "description": "Terms for services engagements delivered under statements of work.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "professional-services-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Customer",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Policies",
+          "source": "key_terms"
+        },
+        {
+          "name": "Deliverables",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Deliverable",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Rejection Period",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Resubmission Period",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Customer Obligations",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Time of Assignment",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "DPA",
+          "source": "key_terms"
+        },
+        {
+          "name": "Security Policy",
+          "source": "key_terms"
+        },
+        {
+          "name": "Fees",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Payment Period",
+          "source": "statement_of_work"
+        },
+        {
+          "name": "Effective Date",
+          "source": "key_terms"
+        },
+        {
+          "name": "SOW Term",
+          "source": "key_terms"
+        },
+        {
+          "name": "Additional Warranties",
+          "source": "key_terms"
+        },
+        {
+          "name": "Increased Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Increased Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "General Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "Unlimited Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Covered Claim",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Covered Claim",
+          "source": "key_terms"
+        },
+        {
+          "name": "Insurance Minimums",
+          "source": "key_terms"
+        },
+        {
+          "name": "Governing Law",
+          "source": "key_terms"
+        },
+        {
+          "name": "Chosen Courts",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/PSA",
+        "commit": "3fb650a72d229f6d6e6d64abebae5e83c6699535",
+        "standard_url": "https://commonpaper.com/standards/professional-services-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "service-level-agreement",
+      "name": "Service Level Agreement",
+      "description": "Uptime and support response commitments, with service credits, for a cloud service.",
+      "version": "2.0",
+      "files": {
+        "standard_terms": "service-level-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Target Uptime",
+          "source": "order_form"
+        },
+        {
+          "name": "Provider",
+          "source": "cover_page"
+        },
+        {
+          "name": "Customer",
+          "source": "cover_page"
+        },
+        {
+          "name": "Subscription Period",
+          "source": "order_form"
+        },
+        {
+          "name": "Target Response Time",
+          "source": "order_form"
+        },
+        {
+          "name": "Support Channel",
+          "source": "order_form"
+        },
+        {
+          "name": "Uptime Credit",
+          "source": "order_form"
+        },
+        {
+          "name": "Response Time Credit",
+          "source": "order_form"
+        },
+        {
+          "name": "Scheduled Downtime",
+          "source": "order_form"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/SLA",
+        "commit": "5b0e6336f058a66c4976d70ecabf1f5fb9ef3af4",
+        "standard_url": "https://commonpaper.com/standards/service-level-agreement/2.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "business-associate-agreement",
+      "name": "Business Associate Agreement",
+      "description": "HIPAA agreement for handling protected health information on behalf of a covered entity.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "business-associate-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Provider",
+          "source": "key_terms"
+        },
+        {
+          "name": "Company",
+          "source": "key_terms"
+        },
+        {
+          "name": "Limitations",
+          "source": "key_terms"
+        },
+        {
+          "name": "Breach Notification Period",
+          "source": "key_terms"
+        },
+        {
+          "name": "BAA Effective Date",
+          "source": "key_terms"
+        },
+        {
+          "name": "Agreement",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/BAA",
+        "commit": "5f1fd992df1d0c78bf69997e1881e4107fa75695",
+        "standard_url": "https://commonpaper.com/standards/business-associate-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "software-license-agreement",
+      "name": "Software License Agreement",
+      "description": "Terms for licensing installed / on-premise software.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "software-license-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Subscription Period",
+          "source": "order_form"
+        },
+        {
+          "name": "Provider",
+          "source": "cover_page"
+        },
+        {
+          "name": "Customer",
+          "source": "cover_page"
+        },
+        {
+          "name": "Permitted Uses",
+          "source": "order_form"
+        },
+        {
+          "name": "Effective Date",
+          "source": "key_terms"
+        },
+        {
+          "name": "License Limits",
+          "source": "order_form"
+        },
+        {
+          "name": "Payment Process",
+          "source": "order_form"
+        },
+        {
+          "name": "Order Date",
+          "source": "order_form"
+        },
+        {
+          "name": "Subscription Periods",
+          "source": "order_form"
+        },
+        {
+          "name": "Non-Renewal Notice Date",
+          "source": "order_form"
+        },
+        {
+          "name": "Deletion Procedure",
+          "source": "order_form"
+        },
+        {
+          "name": "Additional Warranties",
+          "source": "key_terms"
+        },
+        {
+          "name": "Warranty Period",
+          "source": "order_form"
+        },
+        {
+          "name": "General Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "Increased Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Increased Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "Unlimited Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider Covered Claim",
+          "source": "key_terms"
+        },
+        {
+          "name": "Governing Law",
+          "source": "key_terms"
+        },
+        {
+          "name": "Chosen Courts",
+          "source": "key_terms"
+        },
+        {
+          "name": "Customer Covered Claim",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/Software-License-Agreement",
+        "commit": "8ea7de38148a8a0c235b7aaf31487028c2e519ca",
+        "standard_url": "https://commonpaper.com/standards/software-license-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "partnership-agreement",
+      "name": "Partnership Agreement",
+      "description": "Terms for a business partnership, with each party's obligations and any payments set on the cover page.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "partnership-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Obligations",
+          "source": "business_terms"
+        },
+        {
+          "name": "Payment Process",
+          "source": "business_terms"
+        },
+        {
+          "name": "Payment Schedule",
+          "source": "business_terms"
+        },
+        {
+          "name": "Territory",
+          "source": "business_terms"
+        },
+        {
+          "name": "Brand Guidelines",
+          "source": "key_terms"
+        },
+        {
+          "name": "DPA",
+          "source": "key_terms"
+        },
+        {
+          "name": "Effective Date",
+          "source": "key_terms"
+        },
+        {
+          "name": "End Date",
+          "source": "business_terms"
+        },
+        {
+          "name": "Additional Warranties",
+          "source": "key_terms"
+        },
+        {
+          "name": "Company",
+          "source": "key_terms"
+        },
+        {
+          "name": "Partner",
+          "source": "key_terms"
+        },
+        {
+          "name": "General Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "Increased Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Increased Cap Amount",
+          "source": "key_terms"
+        },
+        {
+          "name": "Unlimited Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Company Covered Claim",
+          "source": "key_terms"
+        },
+        {
+          "name": "Partner Covered Claims",
+          "source": "key_terms"
+        },
+        {
+          "name": "Governing Law",
+          "source": "key_terms"
+        },
+        {
+          "name": "Chosen Courts",
+          "source": "key_terms"
+        },
+        {
+          "name": "Partner Covered Claim",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/Partnership-Agreement",
+        "commit": "6edeb5a285206893cfd0ac482267db44d90f317c",
+        "standard_url": "https://commonpaper.com/standards/partnership-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "pilot-agreement",
+      "name": "Pilot Agreement",
+      "description": "Short-term trial or proof-of-concept use of a product before a full purchase.",
+      "version": null,
+      "files": {
+        "standard_terms": "pilot-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Pilot Period",
+          "source": "order_form"
+        },
+        {
+          "name": "Customer",
+          "source": "order_form"
+        },
+        {
+          "name": "Provider",
+          "source": "order_form"
+        },
+        {
+          "name": "Effective Date",
+          "source": "order_form"
+        },
+        {
+          "name": "General Cap Amount",
+          "source": "order_form"
+        },
+        {
+          "name": "Governing Law",
+          "source": "order_form"
+        },
+        {
+          "name": "Chosen Courts",
+          "source": "order_form"
+        },
+        {
+          "name": "Notice Address",
+          "source": "order_form"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/Pilot-Agreement",
+        "commit": "5e7cdd4678cd9d6b3178872cce4a01d632f41f14",
+        "standard_url": "https://commonpaper.com/standards/pilot-agreement"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "design-partner-agreement",
+      "name": "Design Partner Agreement",
+      "description": "Early-access program where a customer gets a pre-release product in exchange for feedback.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "design-partner-agreement.md"
+      },
+      "fields": [
+        {
+          "name": "Partner",
+          "source": "key_terms"
+        },
+        {
+          "name": "Term",
+          "source": "key_terms"
+        },
+        {
+          "name": "Provider",
+          "source": "key_terms"
+        },
+        {
+          "name": "Program",
+          "source": "key_terms"
+        },
+        {
+          "name": "Fees",
+          "source": "key_terms"
+        },
+        {
+          "name": "Effective Date",
+          "source": "key_terms"
+        },
+        {
+          "name": "Governing Law",
+          "source": "key_terms"
+        },
+        {
+          "name": "Chosen Courts",
+          "source": "key_terms"
+        },
+        {
+          "name": "Notice Address",
+          "source": "key_terms"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/Design-Partner-Agreement",
+        "commit": "ea1129ec3599f33e90c32f0f03ee6d016d46ec55",
+        "standard_url": "https://commonpaper.com/standards/design-partner-agreement/1.0"
+      },
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "ai-addendum",
+      "name": "AI Addendum",
+      "description": "Addendum covering AI features: training on customer data, outputs and related rights.",
+      "version": "1.0",
+      "files": {
+        "standard_terms": "ai-addendum.md"
+      },
+      "fields": [
+        {
+          "name": "Customer",
+          "source": "cover_page"
+        },
+        {
+          "name": "Provider",
+          "source": "cover_page"
+        },
+        {
+          "name": "Training Data",
+          "source": "cover_page"
+        },
+        {
+          "name": "Training Purposes",
+          "source": "cover_page"
+        },
+        {
+          "name": "Training Restrictions",
+          "source": "cover_page"
+        },
+        {
+          "name": "Improvement Restrictions",
+          "source": "cover_page"
+        }
+      ],
+      "source": {
+        "publisher": "Common Paper",
+        "repository": "https://github.com/CommonPaper/AI-Addendum",
+        "commit": "6d9b044df73a2477c177e5989fca7f8d27df9387",
+        "standard_url": "https://commonpaper.com/standards/ai-addendum/1.0"
+      },
+      "license": "CC-BY-4.0"
+    }
+  ]
+}
