@@ -1,78 +1,101 @@
-import type { NdaFormValues, NdaTemplates, Party } from "./types";
+import type { FieldKey, NdaFormValues, NdaTemplates, Party } from "./types";
+
+/** Options for {@link fillCoverPage}. */
+export interface FillOptions {
+  /**
+   * Wrap each value the user supplies, and each blank still open, in a
+   * <span data-field="..."> so the preview can highlight it and link it back
+   * to its form field. Off for the download.
+   */
+  highlight?: boolean;
+}
 
 /**
  * Fills the Common Paper Mutual NDA cover page with the user's answers.
  *
  * The cover page is Markdown with bracketed blanks ("[Fill in state]"),
- * checkbox choices and a signature table. Each blank is replaced by an exact
- * match, and a missing match throws: if the template in the dataset ever
- * changes, this fails loudly instead of producing an NDA with a blank left in.
- * A field the user leaves empty keeps the template's own placeholder, so the
- * preview shows what is still to be filled in.
+ * checkbox choices and a signature table. Every blank is matched exactly,
+ * filled or not, and a missing match throws: if the template in the dataset
+ * ever changes, this fails loudly instead of producing an NDA with a blank
+ * left in. A field the user leaves empty keeps the template's own
+ * placeholder, so the preview shows what is still to be filled in.
  */
-export function fillCoverPage(template: string, values: NdaFormValues): string {
+export function fillCoverPage(
+  template: string,
+  values: NdaFormValues,
+  { highlight = false }: FillOptions = {},
+): string {
   let doc = template;
   // Each blank is first swapped for a token and filled at the end, so text the
   // user typed is never searched for a later blank.
   const fills: string[] = [];
 
-  const replace = (pattern: string | RegExp, replacement: string) => {
-    const found =
-      typeof pattern === "string" ? doc.includes(pattern) : pattern.test(doc);
-    if (!found) {
+  /** Replaces the one match of `pattern`; `fill` gets the matched text. */
+  const replace = (pattern: string | RegExp, fill: (match: string) => string) => {
+    const match = typeof pattern === "string" ? (doc.includes(pattern) ? pattern : null) : pattern.exec(doc)?.[0];
+    if (match == null) {
       throw new Error(`Mutual NDA cover page is missing expected text: ${pattern}`);
     }
-    doc = doc.replace(pattern, `\u0000${fills.push(replacement) - 1}\u0000`);
+    doc = doc.replace(pattern, `\u0000${fills.push(fill(match)) - 1}\u0000`);
   };
 
-  const purpose = values.purpose.trim();
-  if (purpose) {
-    replace(/^\[Evaluating whether .*\]$/m, paragraph(purpose));
-  }
+  /** Marks a value (or an open blank) for the preview. */
+  const mark = (field: FieldKey, text: string, filled: boolean) =>
+    highlight
+      ? `<span class="${filled ? "nda-filled" : "nda-blank"}" data-field="${field}">${text}</span>`
+      : text;
 
-  if (values.effectiveDate) {
-    replace("[Today’s date]", formatDate(values.effectiveDate));
-  }
+  /** A blank holding user text, or its placeholder when the text is empty. */
+  const blank = (pattern: string | RegExp, field: FieldKey, value: string, format = escapeMarkdown) => {
+    const text = value.trim();
+    replace(pattern, (placeholder) => (text ? mark(field, format(text), true) : mark(field, placeholder, false)));
+  };
+
+  blank(/^\[Evaluating whether .*\]$/m, "purpose", values.purpose, paragraph);
+  blank("[Today’s date]", "effectiveDate", values.effectiveDate, formatDate);
 
   const term = values.mndaTerm;
   replace(
     /^- \[[ x]\] +Expires .* from Effective Date\.$/m,
-    checkbox(term.kind === "expires") + `Expires ${years(term.years)} from Effective Date.`,
+    () =>
+      checkbox(term.kind === "expires") +
+      `Expires ${mark("mndaTerm", years(term.years), true)} from Effective Date.`,
   );
   replace(
     /^- \[[ x]\] +Continues until terminated/m,
-    checkbox(term.kind === "untilTerminated") + "Continues until terminated",
+    () => checkbox(term.kind === "untilTerminated") + "Continues until terminated",
   );
 
   const conf = values.confidentialityTerm;
   replace(
     /^- \[[ x]\] +\[.*?\] from Effective Date, but in the case of trade secrets/m,
-    checkbox(conf.kind === "years") +
-      `${years(conf.years)} from Effective Date, but in the case of trade secrets`,
+    () =>
+      checkbox(conf.kind === "years") +
+      `${mark("confidentialityTerm", years(conf.years), true)} from Effective Date, but in the case of trade secrets`,
   );
-  replace(/^- \[[ x]\] +In perpetuity\./m, checkbox(conf.kind === "perpetual") + "In perpetuity.");
+  replace(/^- \[[ x]\] +In perpetuity\./m, () => checkbox(conf.kind === "perpetual") + "In perpetuity.");
 
-  const governingLaw = values.governingLaw.trim();
-  if (governingLaw) {
-    replace("[Fill in state]", escapeMarkdown(governingLaw));
-  }
-
-  const jurisdiction = values.jurisdiction.trim();
-  if (jurisdiction) {
-    replace(/\[Fill in city or county and state, .*\]/, escapeMarkdown(jurisdiction));
-  }
+  blank("[Fill in state]", "governingLaw", values.governingLaw);
+  blank(/\[Fill in city or county and state, .*\]/, "jurisdiction", values.jurisdiction);
 
   const modifications = values.modifications.trim();
-  replace("List any modifications to the MNDA", modifications ? paragraph(modifications) : "None.");
+  replace("List any modifications to the MNDA", () =>
+    modifications ? mark("modifications", paragraph(modifications), true) : "None.",
+  );
 
+  const cell = (party: "party1" | "party2", field: keyof Party, label: string) => {
+    const text = values[party][field].trim();
+    if (text) return mark(`${party}.${field}`, tableCell(text), true);
+    return highlight ? mark(`${party}.${field}`, `[${label}]`, false) : "";
+  };
   const row = (label: string, field: keyof Party) =>
-    `| ${label} | ${tableCell(values.party1[field])} | ${tableCell(values.party2[field])} |`;
-  replace(/^\| Print Name \|.*$/m, row("Print Name", "name"));
-  replace(/^\| Title \|.*$/m, row("Title", "title"));
-  replace(/^\| Company \|.*$/m, row("Company", "company"));
+    `| ${label} | ${cell("party1", field, label)} | ${cell("party2", field, label)} |`;
+  replace(/^\| Print Name \|.*$/m, () => row("Print Name", "name"));
+  replace(/^\| Title \|.*$/m, () => row("Title", "title"));
+  replace(/^\| Company \|.*$/m, () => row("Company", "company"));
   // The template's row label carries a hint for the form ("Use either email or
   // postal address"); the filled document drops it.
-  replace(/^\| Notice Address .*$/m, row("Notice Address", "noticeAddress"));
+  replace(/^\| Notice Address .*$/m, () => row("Notice Address", "noticeAddress"));
 
   return doc.replace(/\u0000(\d+)\u0000/g, (_, i: string) => fills[Number(i)]);
 }
@@ -130,4 +153,4 @@ const paragraph = (text: string) =>
     .replace(/\r?\n/g, "<br>");
 
 /** A table cell must stay on one line. */
-const tableCell = (text: string) => paragraph(text.trim());
+const tableCell = paragraph;

@@ -8,7 +8,7 @@ import {
   formatDate,
   ndaFileName,
 } from "./fillCoverPage";
-import { defaultFormValues, type NdaFormValues } from "./types";
+import { countFilled, defaultFormValues, fieldId, REQUIRED_FIELDS, type NdaFormValues } from "./types";
 
 // The real templates from the dataset, so a change there that breaks filling
 // fails here.
@@ -147,5 +147,51 @@ describe("helpers", () => {
     expect(ndaFileName({ ...filledValues, party2: { ...filledValues.party2, company: "Müller GmbH" } })).toBe(
       "Mutual-NDA-Acme-Inc-Müller-GmbH.md",
     );
+  });
+});
+
+describe("fillCoverPage with highlight", () => {
+  it("marks filled values with their field", () => {
+    const doc = fillCoverPage(coverPage, filledValues, { highlight: true });
+    expect(doc).toContain('Governing Law: <span class="nda-filled" data-field="governingLaw">Delaware</span>');
+    expect(doc).toContain('<span class="nda-filled" data-field="party2.company">Globex</span>');
+    expect(doc).toContain('Expires <span class="nda-filled" data-field="mndaTerm">2 years</span>');
+  });
+
+  it("marks open blanks with their placeholder", () => {
+    const doc = fillCoverPage(coverPage, defaultFormValues, { highlight: true });
+    expect(doc).toContain('<span class="nda-blank" data-field="governingLaw">[Fill in state]</span>');
+    expect(doc).toContain('<span class="nda-blank" data-field="effectiveDate">[Today’s date]</span>');
+    expect(doc).toContain('<span class="nda-blank" data-field="party1.name">[Print Name]</span>');
+  });
+
+  it("still escapes user text inside the marks", () => {
+    const doc = fillCoverPage(
+      coverPage,
+      { ...filledValues, governingLaw: '"><img src=x onerror=alert(1)>' },
+      { highlight: true },
+    );
+    expect(doc).toContain('data-field="governingLaw">"\\>\\<img src=x onerror=alert(1)\\></span>');
+  });
+
+  it("adds no marks to the download", () => {
+    const doc = buildNdaMarkdown({ coverPage, standardTerms }, filledValues);
+    expect(doc).not.toContain("nda-filled");
+    expect(doc).not.toContain("data-field");
+  });
+});
+
+describe("progress", () => {
+  it("counts the required fields that hold text", () => {
+    expect(REQUIRED_FIELDS).toHaveLength(12);
+    // Purpose has default text; nothing else is filled.
+    expect(countFilled(defaultFormValues)).toBe(1);
+    expect(countFilled(filledValues)).toBe(12);
+    expect(countFilled({ ...filledValues, governingLaw: "   " })).toBe(11);
+  });
+
+  it("gives each field a DOM id", () => {
+    expect(fieldId("party1.noticeAddress")).toBe("field-party1-noticeAddress");
+    expect(fieldId("purpose")).toBe("field-purpose");
   });
 });

@@ -47,3 +47,38 @@ export const defaultFormValues: NdaFormValues = {
   party1: emptyParty,
   party2: emptyParty,
 };
+
+/** A form field, as named in the preview's data-field attributes. */
+export type FieldKey =
+  | Exclude<keyof NdaFormValues, "party1" | "party2">
+  | `${"party1" | "party2"}.${keyof Party}`;
+
+/** The DOM id of a field's input, so the preview can focus it. */
+export const fieldId = (field: FieldKey) => `field-${field.replace(".", "-")}`;
+
+/** The fields the user should fill in; Modifications is optional. */
+export const REQUIRED_FIELDS: FieldKey[] = [
+  "purpose",
+  "effectiveDate",
+  "governingLaw",
+  "jurisdiction",
+  ...(["party1", "party2"] as const).flatMap((party) =>
+    (["name", "title", "company", "noticeAddress"] as const).map(
+      (field) => `${party}.${field}` as const,
+    ),
+  ),
+];
+
+/** The text of a field, for checking whether it is filled. */
+export function fieldValue(values: NdaFormValues, field: FieldKey): string {
+  if (field.includes(".")) {
+    const [party, key] = field.split(".") as ["party1" | "party2", keyof Party];
+    return values[party][key];
+  }
+  const value = values[field as Exclude<FieldKey, `${string}.${string}`>];
+  return typeof value === "string" ? value : String(value.years);
+}
+
+/** How many required fields hold text. */
+export const countFilled = (values: NdaFormValues) =>
+  REQUIRED_FIELDS.filter((field) => fieldValue(values, field).trim() !== "").length;

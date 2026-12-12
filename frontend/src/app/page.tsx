@@ -9,19 +9,5 @@ export default async function Home() {
   // not the user's browser.
   fillCoverPage(templates.coverPage, defaultFormValues);
 
-  return (
-    <>
-      <header className="border-b border-zinc-200 bg-white print:hidden">
-        <div className="mx-auto max-w-7xl px-6 py-4">
-          <p className="text-sm font-semibold tracking-tight text-zinc-900">Prelegal</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
-            Mutual NDA Creator
-          </h1>
-        </div>
-      </header>
-      <main className="flex-1">
-        <NdaCreator templates={templates} />
-      </main>
-    </>
-  );
+  return <NdaCreator templates={templates} />;
 }
