@@ -8,6 +8,7 @@ scripts
 **/node_modules
 frontend/.next
 frontend/out
+frontend/public/templates
 backend/.venv
 backend/data
 **/__pycache__

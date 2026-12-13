@@ -1,3 +1,4 @@
+import { escapeMarkdown, formatDate, paragraph } from "../markdown";
 import type { FieldKey, NdaFormValues, NdaTemplates, Party } from "./types";
 
 /** Options for {@link fillCoverPage}. */
@@ -118,39 +119,9 @@ export function ndaFileName(values: NdaFormValues): string {
   return ["Mutual-NDA", ...parts].join("-") + ".md";
 }
 
-/** "2026-12-12" → "December 12, 2026", without a time-zone shift. */
-export function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(2000, month - 1, day));
-  date.setUTCFullYear(year); // Date.UTC reads years 0–99 as 1900–1999.
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-/**
- * Escapes user text so it reads as plain text in Markdown, never as
- * formatting or HTML.
- */
-export function escapeMarkdown(text: string): string {
-  return text.replace(/[\\`*_[\]<>|~#&]/g, "\\$&");
-}
-
 const checkbox = (checked: boolean) => `- [${checked ? "x" : " "}]     `;
 
 const years = (n: number) => `${n} year${n === 1 ? "" : "s"}`;
-
-/**
- * Multi-line user text kept as one block, with its line breaks, and with a
- * leading "1." or "-" read as text rather than as the start of a list.
- */
-const paragraph = (text: string) =>
-  escapeMarkdown(text)
-    .replace(/^(\s*\d*)([-+.)])(?=\s|$)/gm, "$1\\$2")
-    .replace(/\r?\n/g, "<br>");
 
 /** A table cell must stay on one line. */
 const tableCell = paragraph;

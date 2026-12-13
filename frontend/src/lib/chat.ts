@@ -1,4 +1,5 @@
-import type { FieldKey, NdaFormValues, Party } from "./types";
+import type { DocumentDef, FieldValues } from "@/lib/documents/types";
+import type { FieldKey, NdaFormValues, Party } from "@/lib/nda/types";
 
 /** One turn of the conversation, as sent to /api/chat. */
 export interface ChatMessage {
@@ -8,8 +9,12 @@ export interface ChatMessage {
 
 /** The assistant's opening line. Shown without calling the model. */
 export const GREETING =
-  "Hi! I'll help you draft a Mutual NDA. Tell me about the deal: who are the two companies, " +
-  "and why are you sharing confidential information?";
+  "Hi! I can draft 11 kinds of agreement, from NDAs to cloud service and data processing " +
+  "agreements. Tell me what you need, or pick a document at the top. We're starting with a " +
+  "Mutual NDA: who are the two companies, and why are you sharing confidential information?";
+
+/** What the assistant says when the user picks a document themselves. */
+export const switchMessage = (doc: DocumentDef) => `Let's draft a ${doc.name}. ${doc.intro}`;
 
 export const UNAVAILABLE = "The assistant is unavailable right now. Please try again in a moment.";
 export const REJECTED = "That message couldn't be sent. Try a shorter message.";
@@ -44,18 +49,35 @@ const FIELD_PROMPTS: Record<FieldKey, string> = {
   ) as Record<`${"party1" | "party2"}.${keyof Party}`, string>),
 };
 
-export const fieldPrompt = (field: string): string =>
-  FIELD_PROMPTS[field as FieldKey] ?? "";
+/** For the Mutual NDA, `doc` is left out; any other document passes itself. */
+export const fieldPrompt = (field: string, doc?: DocumentDef): string => {
+  if (!doc) return FIELD_PROMPTS[field as FieldKey] ?? "";
+  const label = doc.fields.find((f) => f.key === field)?.label;
+  return label ? `Change the ${label} to ` : "";
+};
+
+/** The document being drafted and its values, as sent with each message. */
+export interface DraftState {
+  docType: string;
+  /** The Mutual NDA's values. */
+  values: NdaFormValues;
+  /** The values of any other document. */
+  fields: FieldValues;
+}
+
+export interface ChatResult extends DraftState {
+  reply: string;
+  /** The closest document we offer, when the user asked for one we don't. */
+  suggestion: string | null;
+}
 
 /**
- * Sends the recent conversation and the current values; returns the
- * assistant's reply and the updated values. Throws an Error with a message
- * fit to show.
+ * Sends the recent conversation and the current draft; returns the
+ * assistant's reply and the updated draft. If the reply's docType differs
+ * from the one sent, the assistant switched documents and nothing was filled
+ * in. Throws an Error with a message fit to show.
  */
-export async function sendChat(
-  messages: ChatMessage[],
-  values: NdaFormValues,
-): Promise<{ reply: string; values: NdaFormValues }> {
+export async function sendChat(messages: ChatMessage[], draft: DraftState): Promise<ChatResult> {
   // The model only reads recent turns, and the server caps message sizes.
   const recent = messages
     .slice(-MAX_HISTORY)
@@ -65,7 +87,7 @@ export async function sendChat(
     response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: recent, values }),
+      body: JSON.stringify({ messages: recent, ...draft }),
     });
   } catch {
     throw new Error("Couldn't reach the server. Check your connection and try again.");

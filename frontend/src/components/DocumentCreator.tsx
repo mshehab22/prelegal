@@ -1,7 +1,21 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { fieldPrompt } from "@/lib/nda/chat";
+import { fieldPrompt, GREETING, sendChat, switchMessage, type ChatMessage } from "@/lib/chat";
+import {
+  buildCoverPage,
+  buildDocumentMarkdown,
+  documentFileName,
+  standardTermsBody,
+} from "@/lib/documents/coverPage";
+import { loadTerms } from "@/lib/documents/loadTerms";
+import {
+  countFilledFields,
+  NDA_ID,
+  requiredFields,
+  type DocumentDef,
+  type FieldValues,
+} from "@/lib/documents/types";
 import { buildNdaMarkdown, fillCoverPage, ndaFileName } from "@/lib/nda/fillCoverPage";
 import {
   countFilled,
@@ -9,39 +23,127 @@ import {
   REQUIRED_FIELDS,
   type NdaTemplates,
 } from "@/lib/nda/types";
-import { NdaChat } from "./NdaChat";
-import { NdaPreview } from "./NdaPreview";
+import { ChatPanel } from "./ChatPanel";
+import { DocumentPreview } from "./DocumentPreview";
 
 type MobileView = "chat" | "preview";
 
+interface DocumentCreatorProps {
+  documents: DocumentDef[];
+  ndaTemplates: NdaTemplates;
+}
+
 /**
- * The Mutual NDA creator: a sticky toolbar, the chat with the assistant on the
- * left and the live document on the right (tabs on small screens). The preview
- * and the download are both built by fillCoverPage, so what the user sees is
- * what they get.
+ * The document creator: a sticky toolbar, the chat with the assistant on the
+ * left and the live document on the right (tabs on small screens).
+ *
+ * The user can draft any document in `documents`. The Mutual NDA, the
+ * default, has its own cover page (lib/nda); every other document gets a
+ * generated one (lib/documents) and its Standard Terms are fetched when first
+ * opened. Each document keeps its own values, so switching back and forth
+ * loses nothing. The preview and the download are built by the same
+ * functions, so what the user sees is what they get.
  */
-export function NdaCreator({ templates }: { templates: NdaTemplates }) {
-  const [values, setValues] = useState(defaultFormValues);
+export function DocumentCreator({ documents, ndaTemplates }: DocumentCreatorProps) {
+  const [docId, setDocId] = useState(NDA_ID);
+  const [ndaValues, setNdaValues] = useState(defaultFormValues);
+  const [fieldValues, setFieldValues] = useState<Record<string, FieldValues>>({});
+  const [terms, setTerms] = useState<Record<string, string>>({});
+  const [termsFailed, setTermsFailed] = useState<string | null>(null);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([{ role: "assistant", content: GREETING }]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+
   const [mobileView, setMobileView] = useState<MobileView>("chat");
   const [downloaded, setDownloaded] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  const byId = (id: string) => documents.find((d) => d.id === id)!;
+  const doc = byId(docId);
+  const isNda = docId === NDA_ID;
+  const fields = useMemo(() => fieldValues[docId] ?? {}, [fieldValues, docId]);
+
   // Values change once per reply, not per keystroke.
   const coverPage = useMemo(
-    () => fillCoverPage(templates.coverPage, values, { highlight: true }),
-    [templates.coverPage, values],
+    () =>
+      isNda
+        ? fillCoverPage(ndaTemplates.coverPage, ndaValues, { highlight: true })
+        : buildCoverPage(doc, fields, { highlight: true }),
+    [isNda, ndaTemplates.coverPage, ndaValues, doc, fields],
+  );
+  const rawTerms = isNda ? ndaTemplates.standardTerms : terms[docId];
+  const standardTerms = useMemo(
+    () => (rawTerms === undefined ? null : isNda ? rawTerms : standardTermsBody(rawTerms)),
+    [rawTerms, isNda],
   );
 
-  const filled = countFilled(values);
-  const total = REQUIRED_FIELDS.length;
+  const filled = isNda ? countFilled(ndaValues) : countFilledFields(doc, fields);
+  const total = isNda ? REQUIRED_FIELDS.length : requiredFields(doc).length;
+
+  /** Shows a document, fetching its Standard Terms the first time. */
+  const openDocument = (id: string) => {
+    setDocId(id);
+    setSuggestion(null);
+    setTermsFailed(null);
+    if (id === NDA_ID || terms[id]) return;
+    loadTerms(byId(id)).then(
+      (text) => setTerms((current) => ({ ...current, [id]: text })),
+      () => setTermsFailed(id),
+    );
+  };
+
+  /** The user picked a document: the assistant asks its first question. */
+  const pickDocument = (id: string) => {
+    if (id === docId) return;
+    openDocument(id);
+    setMessages((current) => [...current, { role: "assistant", content: switchMessage(byId(id)) }]);
+  };
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || pending) return;
+
+    const before = messages;
+    const next: ChatMessage[] = [...before, { role: "user", content: text }];
+    const sentDoc = docId;
+    setMessages(next);
+    setDraft("");
+    setError(null);
+    setSuggestion(null);
+    setPending(true);
+    try {
+      const result = await sendChat(next, { docType: sentDoc, values: ndaValues, fields });
+      setMessages([...next, { role: "assistant", content: result.reply }]);
+      if (result.docType !== sentDoc) {
+        openDocument(result.docType); // A switch fills nothing in.
+      } else {
+        if (sentDoc === NDA_ID) setNdaValues(result.values);
+        else setFieldValues((current) => ({ ...current, [sentDoc]: result.fields }));
+        setSuggestion(result.suggestion);
+      }
+    } catch (e) {
+      // Take the message back out and return it to the box, so nothing is
+      // lost, unless the user has already typed something new there.
+      setMessages(before);
+      setDraft((current) => (current.trim() ? current : text));
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPending(false);
+    }
+  };
 
   const download = () => {
-    const markdown = buildNdaMarkdown(templates, values);
+    if (standardTerms === null) return;
+    const markdown = isNda
+      ? buildNdaMarkdown(ndaTemplates, ndaValues)
+      : buildDocumentMarkdown(doc, fields, terms[docId]);
     const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = ndaFileName(values);
+    link.download = isNda ? ndaFileName(ndaValues) : documentFileName(doc, fields);
     document.body.append(link);
     link.click();
     link.remove();
@@ -53,7 +155,8 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
 
   /** Clicking a value in the preview starts a message asking to change it. */
   const askToChange = (field: string) => {
-    const prompt = fieldPrompt(field);
+    const prompt = fieldPrompt(field, isNda ? undefined : doc);
+    if (!prompt) return;
     setDraft(prompt);
     setMobileView("chat");
     // Wait a frame so the chat is visible on small screens before focusing.
@@ -63,6 +166,8 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
       input?.setSelectionRange(prompt.length, prompt.length);
     });
   };
+
+  const suggested = suggestion ? documents.find((d) => d.id === suggestion) : undefined;
 
   return (
     <>
@@ -75,7 +180,7 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
                 Prelegal
               </p>
               <h1 className="truncate text-[0.9375rem] font-semibold leading-tight text-stone-900">
-                Mutual NDA Creator
+                {doc.name}
               </h1>
             </div>
           </div>
@@ -95,7 +200,8 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
             <button
               type="button"
               onClick={download}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-indigo-700 px-3.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              disabled={standardTerms === null}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-indigo-700 px-3.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <DownloadIcon />
               <span aria-live="polite" className="sr-only sm:not-sr-only">
@@ -137,21 +243,52 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
           aria-labelledby="chat-heading"
           className={`${mobileView === "chat" ? "flex" : "hidden"} flex-col lg:sticky lg:top-[5.5rem] lg:flex lg:h-[calc(100dvh-7rem)] print:hidden`}
         >
-          <h2 id="chat-heading" className="text-xl font-semibold tracking-tight text-[#032147]">
-            Chat with the assistant
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 id="chat-heading" className="text-xl font-semibold tracking-tight text-[#032147]">
+              Chat with the assistant
+            </h2>
+            <label className="flex items-center gap-2 text-sm text-stone-600">
+              <span>Document</span>
+              <select
+                id="document-select"
+                value={docId}
+                disabled={pending}
+                onChange={(e) => pickDocument(e.target.value)}
+                className="h-8 max-w-[14rem] rounded-lg border border-stone-300 bg-white px-2 text-sm text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600 disabled:opacity-50"
+              >
+                {documents.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <p className="mb-4 mt-1 text-sm leading-relaxed text-stone-600">
             Answer in your own words and the agreement fills in as you go.{" "}
             <span className="nda-legend-blank">Amber</span> marks what is still blank; click any
             highlighted text in the agreement to ask for a change.
           </p>
           <div className="min-h-0 flex-1">
-            <NdaChat
-              values={values}
-              onValues={setValues}
+            <ChatPanel
+              messages={messages}
+              pending={pending}
+              error={error}
               draft={draft}
               onDraftChange={setDraft}
+              onSend={() => void send()}
               inputRef={inputRef}
+              action={
+                suggested && (
+                  <button
+                    type="button"
+                    onClick={() => pickDocument(suggested.id)}
+                    className="self-start rounded-lg border border-[#209dd7] bg-white px-3 py-1.5 text-sm font-medium text-[#032147] transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#209dd7]"
+                  >
+                    Switch to the {suggested.name}
+                  </button>
+                )
+              }
             />
           </div>
         </section>
@@ -163,9 +300,17 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
         >
           <div className="lg:sticky lg:top-[5.5rem] lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:rounded-xl print:static print:max-h-none print:overflow-visible">
             <div className="mx-auto max-w-[52rem] rounded-xl border border-stone-200 bg-white px-6 py-10 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-8px_rgb(0_0_0/0.08)] sm:px-12 sm:py-14 print:max-w-none print:border-0 print:p-0 print:shadow-none">
-              <NdaPreview
+              {termsFailed === docId && (
+                <p role="alert" className="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+                  Couldn&apos;t load the Standard Terms.{" "}
+                  <button type="button" className="font-medium underline" onClick={() => openDocument(docId)}>
+                    Try again
+                  </button>
+                </p>
+              )}
+              <DocumentPreview
                 coverPage={coverPage}
-                standardTerms={templates.standardTerms}
+                standardTerms={standardTerms}
                 onFieldClick={askToChange}
               />
             </div>
