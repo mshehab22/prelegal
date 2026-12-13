@@ -18,7 +18,7 @@ Start builds the image and runs one container named `prelegal` at http://localho
 ## Layout
 
 - `frontend/`: Next.js app, exported as static files (`frontend/out`). See [frontend/README.md](frontend/README.md).
-- `backend/`: FastAPI app (uv project). It serves the JSON API under `/api` and the exported frontend for every other path.
+- `backend/`: FastAPI app (uv project). It serves the JSON API under `/api` (including `/api/chat`, the AI assistant, which calls a free OpenRouter model through LiteLLM) and the exported frontend for every other path.
 - `catalog.json` and `templates/`: the legal agreement templates (Common Paper, CC BY 4.0).
 - `scripts/`: start and stop scripts. `Dockerfile`: the two-stage image (Node builds the frontend, Python runs the backend).
 
@@ -33,6 +33,6 @@ For UI work, `cd frontend && npm run dev` runs the Next.js dev server on http://
 
 ## Tests
 
-- Backend: `cd backend && uv run pytest`
+- Backend: `cd backend && uv run pytest` (the chat tests use a fake model; set `RUN_LIVE_LLM=1` to also run one test against the real model, which uses one free OpenRouter request)
 - Frontend unit tests: `cd frontend && npm test`
 - Browser tests: `cd frontend && npm run test:e2e` (builds the frontend, then serves it through the FastAPI backend on port 3210; needs `uv` on PATH and Chrome)

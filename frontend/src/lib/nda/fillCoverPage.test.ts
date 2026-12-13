@@ -8,7 +8,7 @@ import {
   formatDate,
   ndaFileName,
 } from "./fillCoverPage";
-import { countFilled, defaultFormValues, fieldId, REQUIRED_FIELDS, type NdaFormValues } from "./types";
+import { countFilled, defaultFormValues, REQUIRED_FIELDS, type NdaFormValues } from "./types";
 
 // The real templates from the dataset, so a change there that breaks filling
 // fails here.
@@ -188,10 +188,5 @@ describe("progress", () => {
     expect(countFilled(defaultFormValues)).toBe(1);
     expect(countFilled(filledValues)).toBe(12);
     expect(countFilled({ ...filledValues, governingLaw: "   " })).toBe(11);
-  });
-
-  it("gives each field a DOM id", () => {
-    expect(fieldId("party1.noticeAddress")).toBe("field-party1-noticeAddress");
-    expect(fieldId("purpose")).toBe("field-purpose");
   });
 });

@@ -65,8 +65,8 @@ export function NdaPreview({ coverPage, standardTerms, onFieldClick }: NdaPrevie
   };
 
   return (
-    // The values are also reachable as form fields, so this click is a
-    // shortcut, not the only way in.
+    // Every value can also be changed by typing in the chat, so this click is
+    // a shortcut, not the only way in.
     <article className="nda-document" onClick={handleClick}>
       <MarkdownPart markdown={coverPage} />
       <hr />

@@ -7,7 +7,13 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Local runs read OPENROUTER_API_KEY from the repo's .env. Variables that are
+# already set (Docker's --env-file) win.
+load_dotenv(REPO_ROOT / ".env")
 
 
 @dataclass(frozen=True)

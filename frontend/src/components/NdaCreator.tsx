@@ -1,35 +1,36 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { fieldPrompt } from "@/lib/nda/chat";
 import { buildNdaMarkdown, fillCoverPage, ndaFileName } from "@/lib/nda/fillCoverPage";
 import {
   countFilled,
   defaultFormValues,
-  fieldId,
   REQUIRED_FIELDS,
-  type FieldKey,
   type NdaTemplates,
 } from "@/lib/nda/types";
-import { NdaForm } from "./NdaForm";
+import { NdaChat } from "./NdaChat";
 import { NdaPreview } from "./NdaPreview";
 
-type MobileView = "edit" | "preview";
+type MobileView = "chat" | "preview";
 
 /**
- * The Mutual NDA creator: a sticky toolbar, the form on the left and the live
- * document on the right (tabs on small screens). The preview and the download
- * are both built by fillCoverPage, so what the user sees is what they get.
+ * The Mutual NDA creator: a sticky toolbar, the chat with the assistant on the
+ * left and the live document on the right (tabs on small screens). The preview
+ * and the download are both built by fillCoverPage, so what the user sees is
+ * what they get.
  */
 export function NdaCreator({ templates }: { templates: NdaTemplates }) {
   const [values, setValues] = useState(defaultFormValues);
-  const [mobileView, setMobileView] = useState<MobileView>("edit");
+  const [draft, setDraft] = useState("");
+  const [mobileView, setMobileView] = useState<MobileView>("chat");
   const [downloaded, setDownloaded] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Typing stays instant; the preview catches up when React has time.
-  const deferredValues = useDeferredValue(values);
+  // Values change once per reply, not per keystroke.
   const coverPage = useMemo(
-    () => fillCoverPage(templates.coverPage, deferredValues, { highlight: true }),
-    [templates.coverPage, deferredValues],
+    () => fillCoverPage(templates.coverPage, values, { highlight: true }),
+    [templates.coverPage, values],
   );
 
   const filled = countFilled(values);
@@ -50,14 +51,16 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
     setTimeout(() => setDownloaded(false), 2000);
   };
 
-  /** Clicking a value in the preview jumps to its form field. */
-  const focusField = (field: string) => {
-    setMobileView("edit");
-    // Wait a frame so the form is visible on small screens before focusing.
+  /** Clicking a value in the preview starts a message asking to change it. */
+  const askToChange = (field: string) => {
+    const prompt = fieldPrompt(field);
+    setDraft(prompt);
+    setMobileView("chat");
+    // Wait a frame so the chat is visible on small screens before focusing.
     requestAnimationFrame(() => {
-      const input = document.getElementById(fieldId(field as FieldKey));
-      input?.scrollIntoView({ behavior: "smooth", block: "center" });
-      input?.focus({ preventScroll: true });
+      const input = inputRef.current;
+      input?.focus();
+      input?.setSelectionRange(prompt.length, prompt.length);
     });
   };
 
@@ -106,7 +109,7 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
         {/* Small screens show one pane at a time. */}
         <div className="border-t border-stone-200/80 px-4 py-2 lg:hidden" role="tablist" aria-label="View">
           <div className="grid grid-cols-2 rounded-lg bg-stone-100 p-1">
-            {(["edit", "preview"] as const).map((view) => (
+            {(["chat", "preview"] as const).map((view) => (
               <button
                 key={view}
                 type="button"
@@ -121,7 +124,7 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
                     : "text-stone-600 hover:text-stone-900")
                 }
               >
-                {view === "edit" ? `Key terms · ${filled}/${total}` : "Preview"}
+                {view === "chat" ? `Chat · ${filled}/${total}` : "Preview"}
               </button>
             ))}
           </div>
@@ -130,19 +133,27 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
 
       <main className="mx-auto grid w-full max-w-[90rem] flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-8 print:block print:max-w-none print:p-0">
         <section
-          id="pane-edit"
-          aria-labelledby="key-terms-heading"
-          className={`${mobileView === "edit" ? "block" : "hidden"} lg:block print:hidden`}
+          id="pane-chat"
+          aria-labelledby="chat-heading"
+          className={`${mobileView === "chat" ? "flex" : "hidden"} flex-col lg:sticky lg:top-[5.5rem] lg:flex lg:h-[calc(100dvh-7rem)] print:hidden`}
         >
-          <h2 id="key-terms-heading" className="text-xl font-semibold tracking-tight text-stone-900">
-            Key terms
+          <h2 id="chat-heading" className="text-xl font-semibold tracking-tight text-[#032147]">
+            Chat with the assistant
           </h2>
-          <p className="mb-5 mt-1 text-sm leading-relaxed text-stone-600">
-            The agreement updates as you type.{" "}
+          <p className="mb-4 mt-1 text-sm leading-relaxed text-stone-600">
+            Answer in your own words and the agreement fills in as you go.{" "}
             <span className="nda-legend-blank">Amber</span> marks what is still blank; click any
-            highlighted text in the agreement to edit it.
+            highlighted text in the agreement to ask for a change.
           </p>
-          <NdaForm values={values} onChange={setValues} />
+          <div className="min-h-0 flex-1">
+            <NdaChat
+              values={values}
+              onValues={setValues}
+              draft={draft}
+              onDraftChange={setDraft}
+              inputRef={inputRef}
+            />
+          </div>
         </section>
 
         <section
@@ -155,7 +166,7 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
               <NdaPreview
                 coverPage={coverPage}
                 standardTerms={templates.standardTerms}
-                onFieldClick={focusField}
+                onFieldClick={askToChange}
               />
             </div>
           </div>
