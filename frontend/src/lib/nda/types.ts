@@ -6,7 +6,10 @@ export interface Party {
   noticeAddress: string;
 }
 
-/** Everything the user enters to fill in the Mutual NDA cover page. */
+/**
+ * Everything that fills in the Mutual NDA cover page. The backend mirrors this
+ * shape in backend/app/chat.py (NdaValues); keep the two in step.
+ */
 export interface NdaFormValues {
   purpose: string;
   /** ISO date (yyyy-mm-dd) from a date input, or empty. */
@@ -48,13 +51,10 @@ export const defaultFormValues: NdaFormValues = {
   party2: emptyParty,
 };
 
-/** A form field, as named in the preview's data-field attributes. */
+/** A field, as named in the preview's data-field attributes. */
 export type FieldKey =
   | Exclude<keyof NdaFormValues, "party1" | "party2">
   | `${"party1" | "party2"}.${keyof Party}`;
-
-/** The DOM id of a field's input, so the preview can focus it. */
-export const fieldId = (field: FieldKey) => `field-${field.replace(".", "-")}`;
 
 /** The fields the user should fill in; Modifications is optional. */
 export const REQUIRED_FIELDS: FieldKey[] = [
