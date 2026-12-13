@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+}
+
+/* ---------- The agreement, set like a printed contract ---------- */
+
+.nda-document {
+  font-family: var(--font-serif);
+  font-size: 1.03rem;
+  line-height: 1.7;
+  color: var(--color-stone-900);
+  font-variant-numeric: lining-nums;
+  hyphens: auto;
+  text-wrap: pretty;
+}
+.nda-document .nda-title {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-align: center;
+  margin-bottom: 1.75rem;
+  text-wrap: balance;
+}
+.nda-document .nda-heading {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-stone-500);
+  margin: 2rem 0 0.75rem;
+}
+.nda-document .nda-subheading {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 1.75rem 0 0.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-stone-200);
+}
+.nda-document .nda-hint {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--color-stone-500);
+}
+.nda-document p {
+  margin: 0.5rem 0;
+}
+.nda-document strong {
+  font-weight: 600;
+}
+.nda-document .coverpage_link {
+  font-weight: 600;
+}
+.nda-document ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.nda-document ol > li {
+  margin: 0.9rem 0;
+  padding-left: 0.25rem;
+}
+.nda-document ol > li::marker {
+  font-weight: 600;
+}
+.nda-document ul.contains-task-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.5rem 0;
+}
+.nda-document .task-list-item {
+  display: flex;
+  gap: 0.65rem;
+  margin: 0.35rem 0;
+}
+.nda-document a {
+  color: var(--color-indigo-800);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+.nda-document table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.95rem;
+}
+.nda-document th,
+.nda-document td {
+  border: 1px solid var(--color-stone-300);
+  padding: 0.6rem 0.75rem;
+  text-align: left !important;
+  vertical-align: top;
+  height: 2.75rem;
+}
+.nda-document th {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  background: var(--color-stone-50);
+}
+.nda-document td:first-child {
+  width: 26%;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-stone-600);
+}
+.nda-document hr {
+  margin: 3rem 0;
+  border: 0;
+  border-top: 1px dashed var(--color-stone-300);
+}
+
+/* A checkbox from the cover page's task lists. */
+.nda-check {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin-top: 0.4em;
+  border: 1.5px solid var(--color-stone-500);
+  border-radius: 2px;
+  background: center / 80% no-repeat;
+}
+.nda-check-on {
+  border-color: var(--color-stone-900);
+  background-color: var(--color-stone-900);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+}
+
+/* Values the user filled in, and blanks still open (preview only). */
+.nda-filled,
+.nda-blank {
+  border-radius: 3px;
+  padding: 0 0.15em;
+  cursor: pointer;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 120ms;
+}
+.nda-filled {
+  background: var(--color-indigo-50);
+  box-shadow: inset 0 -1.5px 0 var(--color-indigo-300);
+}
+.nda-filled:hover {
+  background: var(--color-indigo-100);
+}
+.nda-blank,
+.nda-legend-blank {
+  background: var(--color-amber-100);
+  color: var(--color-amber-900);
+  box-shadow: inset 0 -1.5px 0 var(--color-amber-400);
+}
+.nda-blank:hover {
+  background: var(--color-amber-200);
+}
+.nda-legend-blank {
+  border-radius: 3px;
+  padding: 0 0.25em;
+  font-weight: 500;
+}
+
+@media print {
+  @page {
+    margin: 2cm;
+  }
+  .nda-document {
+    font-size: 11pt;
+  }
+  /* The printed agreement shows values as plain text. */
+  .nda-filled,
+  .nda-blank {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    padding: 0;
+    transition: none;
+  }
+  /* The Standard Terms start on a new page. */
+  .nda-document hr {
+    break-after: page;
+    border: 0;
+    margin: 0;
+  }
+  .nda-document .nda-subheading,
+  .nda-document table,
+  .nda-document li {
+    break-inside: avoid;
+  }
+}
