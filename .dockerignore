@@ -1,0 +1,16 @@
+.git
+**/.env
+**/.env.*
+!.env.example
+.claude
+.vscode
+scripts
+**/node_modules
+frontend/.next
+frontend/out
+backend/.venv
+backend/data
+**/__pycache__
+**/.pytest_cache
+**/*.db
+**/*.sqlite
