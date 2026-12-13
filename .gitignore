@@ -103,3 +103,6 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local backend database (Docker keeps its own inside the container)
+backend/data/

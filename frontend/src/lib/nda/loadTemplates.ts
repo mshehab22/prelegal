@@ -2,7 +2,6 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { cacheLife } from "next/cache";
 import type { NdaTemplates } from "./types";
 
 /** The repo root, which holds catalog.json and the templates folder. */
@@ -19,11 +18,9 @@ interface Catalog {
 /**
  * Reads the Mutual NDA from the templates dataset, finding its files through
  * catalog.json so the dataset stays the single source of the agreement text.
+ * Runs at build time only: the static export embeds the text in the page.
  */
 export async function loadMutualNdaTemplates(): Promise<NdaTemplates> {
-  "use cache";
-  cacheLife("max");
-
   const catalog: Catalog = JSON.parse(
     await readFile(path.join(DATASET_ROOT, "catalog.json"), "utf8"),
   );
