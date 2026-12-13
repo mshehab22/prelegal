@@ -53,7 +53,13 @@
 .nda-document strong {
   font-weight: 600;
 }
-.nda-document .coverpage_link {
+/* The nda- class names date from when the NDA was the only document; they style every document. */
+/* Terms defined on the cover page, key terms, order form, SOW or business terms. */
+.nda-document :is(.coverpage_link, .keyterms_link, .orderform_link, .sow_link, .businessterms_link) {
+  font-weight: 600;
+}
+/* Section titles inside the numbered clauses. */
+.nda-document :is(.header_2, .header_3) {
   font-weight: 600;
 }
 .nda-document ol {

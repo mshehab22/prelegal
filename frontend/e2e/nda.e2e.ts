@@ -1,10 +1,10 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+﻿import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import puppeteer, { type Browser, type HTTPRequest, type Page } from "puppeteer-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { ChatMessage } from "../src/lib/nda/chat";
+import type { ChatMessage, DraftState } from "../src/lib/chat";
 import { defaultFormValues, type NdaFormValues, type Party } from "../src/lib/nda/types";
 import { PORT } from "./server";
 
@@ -20,9 +20,8 @@ const CHROME_PATH =
     "/usr/bin/chromium",
   ].find(existsSync);
 
-interface ChatRequest {
+interface ChatRequest extends DraftState {
   messages: ChatMessage[];
-  values: NdaFormValues;
 }
 type ChatReply = { status: number; body: unknown };
 
@@ -76,9 +75,10 @@ const preview = (p: Page = page) => p.$eval("article.nda-document", (el) => el.t
 const log = () => page.$eval('[role="log"]', (el) => el.textContent ?? "");
 const draft = () => page.$eval("#chat-input", (el) => (el as HTMLTextAreaElement).value);
 
-const reply = (text: string, values: NdaFormValues): ChatReply => ({
+/** A reply while drafting the Mutual NDA; extra overrides the rest. */
+const reply = (text: string, values: NdaFormValues, extra: Partial<DraftState> & { suggestion?: string } = {}): ChatReply => ({
   status: 200,
-  body: { reply: text, values },
+  body: { reply: text, docType: "mutual-nda", values, fields: {}, suggestion: null, ...extra },
 });
 
 /** The default values with some fields changed. */
@@ -109,9 +109,10 @@ async function say(text: string, expectedReply: string) {
 
 describe("Mutual NDA creator", () => {
   it("loads with the chat, the agreement and no errors", async () => {
-    expect(await page.title()).toBe("Mutual NDA Creator | Prelegal");
-    expect(await page.$eval("h1", (el) => el.textContent)).toBe("Mutual NDA Creator");
-    expect(await log()).toContain("I'll help you draft a Mutual NDA");
+    expect(await page.title()).toBe("Prelegal | Draft legal agreements by chat");
+    expect(await page.$eval("h1", (el) => el.textContent)).toBe("Mutual Non-Disclosure Agreement");
+    expect(await log()).toContain("I can draft 11 kinds of agreement");
+    expect(await page.$eval("#document-select", (el) => (el as HTMLSelectElement).options.length)).toBe(11);
     expect(await page.$eval('label[for="chat-input"]', (el) => el.textContent)).toBe(
       "Message to the assistant",
     );
@@ -418,5 +419,138 @@ describe("Mutual NDA creator", () => {
     await page.waitForSelector('[role="alert"]');
     expect(await scan()).toEqual([]);
     pageErrors = pageErrors.filter((e) => !e.includes("502"));
+  });
+});
+
+describe("Other documents", () => {
+  const PILOT = "pilot-agreement";
+  const pilotReply = (text: string, fields: Record<string, string>, extra = {}) =>
+    reply(text, defaultFormValues, { docType: PILOT, fields, ...extra });
+  const progress = () =>
+    page.$eval('[role="progressbar"]', (el) => [el.getAttribute("aria-valuenow"), el.getAttribute("aria-valuemax")]);
+
+  /** Picks a document from the list and waits for its Standard Terms. */
+  async function pick(id: string, name: string) {
+    await page.select("#document-select", id);
+    await page.waitForFunction(
+      (title) => document.querySelector("h1")?.textContent === title,
+      {},
+      name,
+    );
+    await page.waitForFunction(() => !document.querySelector("article [role=status]"));
+  }
+
+  it("switches to a document picked from the list", async () => {
+    await pick(PILOT, "Pilot Agreement");
+    expect(await log()).toContain("Let's draft a Pilot Agreement. Who is the Customer trying the product");
+    const text = await preview();
+    expect(text).toContain("Order Form");
+    expect(text).toContain("[Pilot Period]");
+    expect(text).toContain("Standard Terms");
+    expect(text).toContain("Pilot Period"); // from the fetched template
+    expect(text).not.toContain("[Fill in state]");
+    expect(await progress()).toEqual(["0", "7"]);
+    expect(chatRequests).toEqual([]); // Picking needs no model call.
+  });
+
+  it("fills the picked document from the chat and keeps each document's values", async () => {
+    await pick(PILOT, "Pilot Agreement");
+    answer = () => pilotReply("Got it. How long is the pilot?", { customer: "Acme Inc", provider: "Globex" });
+    await say("Acme Inc is trying Globex's product", "How long is the pilot?");
+    await page.waitForFunction(() =>
+      document.querySelector('[data-field="provider"]')?.textContent === "Globex",
+    );
+    expect(await progress()).toEqual(["2", "7"]);
+    expect(chatRequests[0]).toMatchObject({ docType: PILOT, fields: {} });
+
+    answer = (request) => pilotReply("90 days it is.", { ...request.fields, pilotPeriod: "90 days" });
+    await say("90 days", "90 days it is.");
+    expect(chatRequests[1].fields).toEqual({ customer: "Acme Inc", provider: "Globex" });
+
+    // Clicking a value asks to change it, by its label.
+    await page.click('[data-field="pilotPeriod"]');
+    expect(await draft()).toBe("Change the Pilot Period to ");
+
+    // Back to the NDA and forth again: nothing is lost.
+    await pick("mutual-nda", "Mutual Non-Disclosure Agreement");
+    expect(await preview()).toContain("[Fill in state]");
+    await pick(PILOT, "Pilot Agreement");
+    expect(await preview()).toContain("90 days");
+  });
+
+  it("follows the assistant when it switches documents", async () => {
+    answer = () =>
+      reply("Sure, a pilot agreement. Who is the Customer trying the product?", defaultFormValues, {
+        docType: PILOT,
+      });
+    await say("I actually need a pilot agreement", "Who is the Customer trying the product?");
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Pilot Agreement");
+    await page.waitForFunction(() => document.querySelector("article")?.textContent?.includes("[Pilot Period]"));
+
+    answer = (request) => pilotReply("Noted.", request.fields);
+    await say("Acme", "Noted.");
+    expect(chatRequests[1].docType).toBe(PILOT);
+  });
+
+  it("offers the closest document when the one asked for isn't available", async () => {
+    answer = () =>
+      reply(
+        "I can't draft employment contracts. The closest is the Professional Services Agreement. Switch to it?",
+        defaultFormValues,
+        { suggestion: "professional-services-agreement" },
+      );
+    await say("I need an employment contract", "Switch to it?");
+    const button = await page.waitForSelector("::-p-text(Switch to the Professional Services Agreement)");
+    await button!.click();
+    await page.waitForFunction(
+      () => document.querySelector("h1")?.textContent === "Professional Services Agreement",
+    );
+    expect(await log()).toContain("Let's draft a Professional Services Agreement.");
+    expect(await page.$("::-p-text(Switch to the Professional Services Agreement)")).toBeNull();
+    expect(chatRequests).toHaveLength(1);
+  });
+
+  it("downloads the picked document with its cover page", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "doc-download-"));
+    try {
+      const cdp = await page.createCDPSession();
+      await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dir });
+      await pick(PILOT, "Pilot Agreement");
+      answer = () => pilotReply("Filled in.", { customer: "Acme Inc", provider: "Globex", effectiveDate: "2027-01-04" });
+      await say("Acme Inc and Globex, starting January 4, 2027", "Filled in.");
+      await page.click("header button:last-of-type");
+
+      const file = path.join(dir, "Pilot-Agreement-Acme-Inc-Globex.md");
+      const deadline = Date.now() + 10_000;
+      while (!existsSync(file) && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      const markdown = readFileSync(file, "utf8");
+      expect(markdown).toContain("| Customer | Acme Inc |");
+      expect(markdown).toContain("| Effective Date | January 4, 2027 |");
+      expect(markdown).toContain("# Standard Terms");
+      expect(markdown).toContain("CC BY 4.0");
+      expect(markdown).not.toContain("data-field");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("renders every document without errors or accessibility problems", async () => {
+    const require = createRequire(import.meta.url);
+    const ids = await page.$$eval("#document-select option", (options) =>
+      options.map((o) => [(o as HTMLOptionElement).value, o.textContent ?? ""]),
+    );
+    for (const [id, name] of ids.slice(1)) {
+      await pick(id, name);
+      expect(await preview()).toContain("Standard Terms");
+    }
+    await page.addScriptTag({ path: require.resolve("axe-core") });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as unknown as { axe: { run: (ctx: unknown, opts: unknown) => Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } }).axe;
+      const result = await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] });
+      return result.violations.map((v) => `${v.impact}: ${v.id} (${v.nodes.length})`);
+    });
+    expect(violations).toEqual([]);
   });
 });

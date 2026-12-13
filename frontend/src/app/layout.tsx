@@ -16,8 +16,9 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Mutual NDA Creator | Prelegal",
-  description: "Fill in the key terms of a Mutual NDA, preview the agreement and download it.",
+  title: "Prelegal | Draft legal agreements by chat",
+  description:
+    "Draft an NDA, cloud service agreement, DPA or one of 8 other standard agreements by chatting with an assistant, then preview and download it.",
 };
 
 export const viewport: Viewport = {

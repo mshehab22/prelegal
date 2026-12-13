@@ -3,78 +3,57 @@
 import {
   useEffect,
   useRef,
-  useState,
   type Dispatch,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   type SetStateAction,
 } from "react";
-import { GREETING, MAX_MESSAGE_LENGTH, sendChat, type ChatMessage } from "@/lib/nda/chat";
-import type { NdaFormValues } from "@/lib/nda/types";
+import { MAX_MESSAGE_LENGTH, type ChatMessage } from "@/lib/chat";
 
-interface NdaChatProps {
-  values: NdaFormValues;
-  onValues: (values: NdaFormValues) => void;
-  /** The message being typed. NdaCreator owns it so a click in the agreement can fill it. */
+interface ChatPanelProps {
+  messages: ChatMessage[];
+  pending: boolean;
+  error: string | null;
+  /** The message being typed. DocumentCreator owns it so a click in the agreement can fill it. */
   draft: string;
   onDraftChange: Dispatch<SetStateAction<string>>;
+  onSend: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** Shown under the conversation, e.g. a button to switch to a suggested document. */
+  action?: ReactNode;
 }
 
-/**
- * The conversation with the assistant. Each reply can update the agreement's
- * values; the preview beside it re-renders from them.
- */
-export function NdaChat({ values, onValues, draft, onDraftChange, inputRef }: NdaChatProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: "assistant", content: GREETING },
-  ]);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/** The conversation with the assistant. DocumentCreator sends the messages. */
+export function ChatPanel({
+  messages,
+  pending,
+  error,
+  draft,
+  onDraftChange,
+  onSend,
+  inputRef,
+  action,
+}: ChatPanelProps) {
   const logRef = useRef<HTMLDivElement>(null);
 
   // Keep the newest message in view.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, pending, error]);
-
-  const send = async () => {
-    const text = draft.trim();
-    if (!text || pending) return;
-
-    const before = messages;
-    const next: ChatMessage[] = [...before, { role: "user", content: text }];
-    setMessages(next);
-    onDraftChange("");
-    setError(null);
-    setPending(true);
-    try {
-      const result = await sendChat(next, values);
-      onValues(result.values);
-      setMessages([...next, { role: "assistant", content: result.reply }]);
-    } catch (e) {
-      // Take the message back out and return it to the box, so nothing is
-      // lost, unless the user has already typed something new there.
-      setMessages(before);
-      onDraftChange((current) => (current.trim() ? current : text));
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setPending(false);
-    }
-  };
+  }, [messages, pending, error, action]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void send();
+    onSend();
   };
 
   // Enter sends; Shift+Enter starts a new line.
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      void send();
+      onSend();
     }
   };
 
@@ -97,6 +76,7 @@ export function NdaChat({ values, onValues, draft, onDraftChange, inputRef }: Nd
             <span className="sr-only">Assistant: </span>Thinking…
           </p>
         )}
+        {!pending && action}
       </div>
 
       {error && (

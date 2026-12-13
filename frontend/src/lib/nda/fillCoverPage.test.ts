@@ -1,13 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  buildNdaMarkdown,
-  escapeMarkdown,
-  fillCoverPage,
-  formatDate,
-  ndaFileName,
-} from "./fillCoverPage";
+import { escapeMarkdown, formatDate } from "../markdown";
+import { buildNdaMarkdown, fillCoverPage, ndaFileName } from "./fillCoverPage";
 import { countFilled, defaultFormValues, REQUIRED_FIELDS, type NdaFormValues } from "./types";
 
 // The real templates from the dataset, so a change there that breaks filling

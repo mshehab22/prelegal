@@ -5,9 +5,11 @@ FROM node:24-slim AS frontend
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
-# The build reads ../catalog.json and ../templates (src/lib/nda/loadTemplates.ts).
+# The build reads ../catalog.json, ../templates (src/lib/nda/loadTemplates.ts,
+# scripts/copy-templates.mjs) and the document list (src/lib/documents/loadDocuments.ts).
 COPY catalog.json /app/catalog.json
 COPY templates /app/templates
+COPY backend/app/documents.json /app/backend/app/documents.json
 COPY frontend/ ./
 RUN npm run build
 

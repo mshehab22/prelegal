@@ -3,6 +3,7 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
 from app.chat import (
     UNAVAILABLE,
@@ -10,23 +11,28 @@ from app.chat import (
     NdaTurn,
     NdaValues,
     apply_patch,
-    build_system_prompt,
+    build_nda_prompt,
     get_llm,
+    turn_model,
 )
+from app.documents import DOCS, NDA_ID
 from app.main import create_app
 
 GREETING = {"role": "assistant", "content": "Hi! Tell me about the deal."}
+PILOT = "pilot-agreement"
 
 
 class FakeLlm:
     """Stands in for the model: returns a fixed turn and records each prompt."""
 
-    def __init__(self, turn: NdaTurn | Exception):
+    def __init__(self, turn: BaseModel | Exception):
         self.turn = turn
         self.calls: list[list[dict]] = []
+        self.schemas: list[type[BaseModel]] = []
 
-    def __call__(self, messages):
+    def __call__(self, messages, response_model):
         self.calls.append(messages)
+        self.schemas.append(response_model)
         if isinstance(self.turn, Exception):
             raise self.turn
         return self.turn
@@ -101,7 +107,7 @@ def test_invalid_values_are_dropped_with_a_note():
 
 
 def test_prompt_lists_today_values_and_blanks():
-    prompt = build_system_prompt(NdaValues(governingLaw="Delaware"), date(2026, 12, 13))
+    prompt = build_nda_prompt(NdaValues(governingLaw="Delaware"), date(2026, 12, 13))
     assert "Today is 2026-12-13" in prompt
     assert '"governingLaw": "Delaware"' in prompt
     assert "Still blank: effectiveDate, jurisdiction, party1.name" in prompt
@@ -116,7 +122,7 @@ def test_prompt_says_when_everything_is_filled():
         party1=party,
         party2=party,
     )
-    assert "Every required field is filled in." in build_system_prompt(values, date.today())
+    assert "Every required field is filled in." in build_nda_prompt(values, date.today())
 
 
 # --- POST /api/chat -----------------------------------------------------------
@@ -182,7 +188,10 @@ def test_llm_failure_is_a_friendly_502(chat):
         {"messages": [{"role": "user", "content": "hi"}], "values": {"effectiveDate": "soon"}},
         {"messages": [{"role": "user", "content": "hi"}], "values": {"effectiveDate": "20261214"}},
         {"messages": [{"role": "user", "content": "hi"}], "values": {"effectiveDate": "2026-02-30"}},
-        {"messages": [{"role": "user", "content": "hi"}]},
+        {"messages": [{"role": "user", "content": "hi"}], "docType": "employment-contract"},
+        {"messages": [{"role": "user", "content": "hi"}], "docType": PILOT, "fields": {"salary": "1"}},
+        {"messages": [{"role": "user", "content": "hi"}], "docType": PILOT, "fields": {"effectiveDate": "soon"}},
+        {"messages": [{"role": "user", "content": "hi"}], "docType": PILOT, "fields": {"customer": "x" * 2001}},
     ],
 )
 def test_bad_requests_are_rejected(chat, body):
@@ -193,6 +202,82 @@ def test_bad_requests_are_rejected(chat, body):
 def test_unknown_api_paths_still_404(chat):
     client, _ = chat
     assert client.post("/api/chats").status_code == 404
+
+
+# --- Other documents ----------------------------------------------------------
+
+
+def doc_turn(doc_id, reply="Noted.", document=None, suggestion=None, **updates):
+    model = turn_model(doc_id)
+    patch = model.model_fields["updates"].annotation.model_validate(updates)
+    return model(reply=reply, updates=patch, document=document, suggestion=suggestion)
+
+
+def ask_doc(client, text, doc_id=PILOT, fields=None):
+    return client.post(
+        "/api/chat",
+        json={
+            "messages": [GREETING, {"role": "user", "content": text}],
+            "docType": doc_id,
+            "fields": fields or {},
+        },
+    )
+
+
+def test_other_document_fills_its_fields(chat):
+    client, set_turn = chat
+    fake = set_turn(doc_turn(PILOT, "Got it.", customer="Acme Inc", pilotPeriod="90 days"))
+
+    body = ask_doc(client, "Acme Inc, 90 days", fields={"provider": "Globex"}).json()
+
+    assert body["docType"] == PILOT
+    assert body["fields"] == {"provider": "Globex", "customer": "Acme Inc", "pilotPeriod": "90 days"}
+    assert body["reply"] == "Got it."
+    assert fake.schemas[0] is turn_model(PILOT)
+    prompt = fake.calls[0][0]["content"]
+    assert "Pilot Agreement" in prompt
+    assert '"provider": "Globex"' in prompt
+    assert "Still blank: customer, effectiveDate, pilotPeriod" in prompt
+
+
+def test_other_document_drops_bad_dates_with_a_note(chat):
+    client, set_turn = chat
+    set_turn(doc_turn(PILOT, "Done.", effectiveDate="next week", governingLaw="Delaware"))
+    body = ask_doc(client, "next week, Delaware").json()
+    assert body["fields"] == {"governingLaw": "Delaware"}
+    assert body["reply"] == "Done. (I couldn't use that value for Effective Date.)"
+
+
+def test_switching_documents_keeps_values_and_asks_the_intro(chat):
+    client, set_turn = chat
+    set_turn(doc_turn(NDA_ID, "Sure, let's do a pilot agreement.", document=PILOT, governingLaw="Ohio"))
+    values = NdaValues(governingLaw="Delaware").model_dump()
+
+    body = ask(client, "Actually I need a pilot agreement", values).json()
+
+    assert body["docType"] == PILOT
+    assert body["values"]["governingLaw"] == "Delaware"  # nothing applied on a switch
+    assert body["reply"].startswith("Sure, let's do a pilot agreement. ")
+    assert body["reply"].endswith(DOCS[PILOT].intro)
+
+
+def test_unsupported_request_returns_a_suggestion(chat):
+    client, set_turn = chat
+    set_turn(doc_turn(NDA_ID, "I can't draft employment contracts.", suggestion="professional-services-agreement"))
+    body = ask(client, "I need an employment contract").json()
+    assert body["docType"] == NDA_ID
+    assert body["suggestion"] == "professional-services-agreement"
+
+
+def test_suggesting_the_current_document_is_ignored(chat):
+    client, set_turn = chat
+    set_turn(doc_turn(PILOT, "OK.", suggestion=PILOT))
+    assert ask_doc(client, "hi").json()["suggestion"] is None
+
+
+def test_turn_schema_limits_documents_to_known_ids():
+    with pytest.raises(ValueError):
+        turn_model(PILOT).model_validate({"reply": "x", "updates": {}, "document": "lease"})
 
 
 # --- Real model (opt in: costs one free OpenRouter request) --------------------

@@ -5,8 +5,9 @@ import remarkGfm from "remark-gfm";
 
 /**
  * The templates use a little HTML: <label> for hints under a heading and
- * <span class="coverpage_link"> for terms defined on the cover page. In the
- * preview, fillCoverPage also wraps each value in <span data-field>.
+ * <span class="coverpage_link"> (or keyterms_link, orderform_link...) for terms
+ * defined on the cover page. In the preview, fillCoverPage and buildCoverPage
+ * also wrap each value in <span data-field>.
  * User text is escaped before it reaches here, so rehype-raw only ever sees
  * that HTML, never HTML the user typed.
  *
@@ -50,15 +51,16 @@ const MarkdownPart = memo(function MarkdownPart({ markdown }: { markdown: string
   );
 });
 
-interface NdaPreviewProps {
+interface DocumentPreviewProps {
   coverPage: string;
-  standardTerms: string;
+  /** Null while a document's Standard Terms are still loading. */
+  standardTerms: string | null;
   /** Called with a field's key when the user clicks its value or blank. */
   onFieldClick?: (field: string) => void;
 }
 
 /** The agreement: the filled cover page, then the Standard Terms on a new page. */
-export function NdaPreview({ coverPage, standardTerms, onFieldClick }: NdaPreviewProps) {
+export function DocumentPreview({ coverPage, standardTerms, onFieldClick }: DocumentPreviewProps) {
   const handleClick = (e: MouseEvent<HTMLElement>) => {
     const field = (e.target as HTMLElement).closest<HTMLElement>("[data-field]")?.dataset.field;
     if (field) onFieldClick?.(field);
@@ -70,7 +72,13 @@ export function NdaPreview({ coverPage, standardTerms, onFieldClick }: NdaPrevie
     <article className="nda-document" onClick={handleClick}>
       <MarkdownPart markdown={coverPage} />
       <hr />
-      <MarkdownPart markdown={standardTerms} />
+      {standardTerms === null ? (
+        <p className="nda-hint" role="status">
+          Loading the Standard Terms…
+        </p>
+      ) : (
+        <MarkdownPart markdown={standardTerms} />
+      )}
     </article>
   );
 }
